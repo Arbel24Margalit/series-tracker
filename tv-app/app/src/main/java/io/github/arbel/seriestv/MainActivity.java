@@ -33,7 +33,7 @@ import java.net.URL;
  * "הסדרות שלי" for Android TV.
  * Shows the TV page of the series site. When a series link points to a
  * streaming service, it opens that service's TV app. Any other link opens
- * in the TV's browser; only if there is none, in our watch screen.
+ * in the TV's own browser (there is no watch screen inside the app).
  * On start it checks version.json on the site and offers to update itself.
  */
 public class MainActivity extends Activity {
@@ -71,7 +71,19 @@ public class MainActivity extends Activity {
         web.requestFocus(View.FOCUS_DOWN);
         if (state != null) web.restoreState(state);
         else web.loadUrl(HOME);
-        if (state == null) checkForUpdate();
+        if (state == null) {
+            clearOldWatchData();
+            checkForUpdate();
+        }
+    }
+
+    /* ---------- Leftovers of the old watch screen ---------- */
+
+    /** The watch screen was removed: drop its ad list and the web cache it built up. */
+    private void clearOldWatchData() {
+        new File(getFilesDir(), "ad-hosts.txt").delete();
+        new File(getCacheDir(), "ad-hosts.txt").delete();
+        web.clearCache(true);
     }
 
     /* ---------- Self-update ---------- */
@@ -198,10 +210,8 @@ public class MainActivity extends Activity {
         }
         // 3. Any other site: the TV's own browser (e.g. TV Bro).
         if (tryStart(new Intent(Intent.ACTION_VIEW, uri))) return;
-        // 4. No browser on the TV: our own watch screen.
-        Intent w = new Intent(this, WatchActivity.class);
-        w.putExtra(WatchActivity.EXTRA_URL, uri.toString());
-        startActivity(w);
+        // 4. No browser on the TV.
+        Toast.makeText(this, "לא מצאתי דפדפן בסטרימר הזה.", Toast.LENGTH_LONG).show();
     }
 
     private static String keyFor(String pkg) {
